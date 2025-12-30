@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FDA 510(k) Predicate Finder | ADHOCON</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #003459;
+            --secondary: #006caa;
+            --white: #ffffff;
+            --black: #000000;
+            --gray: #b8b8b8;
+        }
+        
+        body {
+            font-family: Tahoma, Geneva, sans-serif;
+            background: var(--black);
+            color: var(--white);
+            min-height: 100vh;
+            line-height: 1.6;
+            font-size: 17px;
+            font-weight: 500;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        header {
+            border-bottom: 3px solid var(--secondary);
+            padding-bottom: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+        
+        h1 span {
+            color: var(--secondary);
+        }
+        
+        .subtitle {
+            color: var(--gray);
+            margin-top: 0.5rem;
+            font-size: 1.1rem;
+        }
+        
+        .api-badge {
+            display: inline-block;
+            background: var(--primary);
+            color: var(--white);
+            padding: 0.3rem 0.9rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            margin-top: 1rem;
+        }
+        
+        .mode-toggle {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .mode-btn {
+            background: #111;
+            border: 2px solid #333;
+            color: var(--gray);
+            padding: 0.6rem 1.2rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        
+        .mode-btn.active {
+            background: var(--primary);
+            border-color: var(--secondary);
+            color: var(--white);
+        }
+        
+        .mode-btn:hover:not(.active) {
+            border-color: var(--secondary);
+            color: var(--white);
+        }
+        
+        .file-loader {
+            border: 3px dashed #333;
+            padding: 2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+            background: #050505;
+            display: none;
+        }
+        
+        .file-loader.active {
+            display: block;
+        }
+        
+        .file-loader.loaded {
+            border-color: var(--secondary);
+            border-style: solid;
+        }
+        
+        .file-loader input {
+            display: none;
+        }
+        
+        .file-loader label {
+            cursor: pointer;
+            display: block;
+            color: var(--white);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .file-loader label:hover {
+            color: var(--secondary);
+        }
+        
+        .file-loader .hint {
+            color: var(--gray);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+        
+        .file-loader .status {
+            margin-top: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+        
+        .file-loader.loaded .status {
+            color: var(--secondary);
+        }
+        
+        .search-section {
+            margin-bottom: 2rem;
+        }
+        
+        .search-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .search-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--gray);
+            font-weight: 600;
+        }
+        
+        input, select {
+            background: #111;
+            border: 2px solid #444;
+            color: var(--white);
+            padding: 1rem;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--secondary);
+        }
+        
+        input::placeholder {
+            color: #666;
+        }
+        
+        .main-search {
+            font-size: 1.15rem;
+            padding: 1.2rem;
+        }
+        
+        button {
+            background: var(--secondary);
+            color: var(--white);
+            border: none;
+            padding: 1rem 2.5rem;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        
+        button:hover {
+            background: var(--primary);
+        }
+        
+        button:disabled {
+            background: #333;
+            color: #666;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 3rem;
+            color: var(--secondary);
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 2px solid #444;
+            margin-bottom: 1rem;
+        }
+        
+        .result-count {
+            font-size: 1.05rem;
+            color: var(--gray);
+        }
+        
+        .result-count span {
+            color: var(--secondary);
+            font-weight: 700;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 1rem;
+        }
+        
+        .results-table th {
+            text-align: left;
+            padding: 1rem 0.75rem;
+            border-bottom: 3px solid var(--secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--gray);
+            font-size: 0.9rem;
+            position: sticky;
+            top: 0;
+            background: var(--black);
+        }
+        
+        .results-table th.sortable {
+            cursor: pointer;
+        }
+        
+        .results-table th.sortable:hover {
+            color: var(--secondary);
+        }
+        
+        .results-table td {
+            padding: 0.85rem 0.75rem;
+            border-bottom: 1px solid #333;
+            vertical-align: top;
+        }
+        
+        .results-table tr:hover td {
+            background: #0c0c0c;
+        }
+        
+        .k-number {
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        
+        .k-number a {
+            color: var(--secondary);
+            text-decoration: none;
+        }
+        
+        .k-number a:hover {
+            text-decoration: underline;
+        }
+        
+        .device-name {
+            max-width: 320px;
+            font-weight: 600;
+        }
+        
+        .applicant {
+            max-width: 180px;
+            color: var(--gray);
+        }
+        
+        .product-code {
+            font-weight: 700;
+            color: var(--secondary);
+        }
+        
+        .device-class {
+            font-weight: 700;
+        }
+        
+        .decision {
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+        
+        .decision.sese, .decision.sesk, .decision.sesd, .decision.sesu {
+            color: #0c0;
+        }
+        
+        .decision.sekd, .decision.deng {
+            color: #f66;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--gray);
+            font-size: 1.15rem;
+        }
+        
+        .error-msg {
+            background: #200;
+            border: 2px solid #500;
+            padding: 1.2rem;
+            margin: 1.5rem 0;
+            color: #faa;
+            font-size: 1rem;
+            display: none;
+        }
+        
+        .error-msg.active {
+            display: block;
+        }
+        
+        .help-text {
+            font-size: 0.95rem;
+            color: var(--gray);
+            margin-top: 1.5rem;
+            padding: 1.2rem;
+            background: #080808;
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .help-text a {
+            color: var(--secondary);
+        }
+        
+        .export-btn {
+            background: transparent;
+            color: var(--gray);
+            border: 2px solid #444;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.95rem;
+        }
+        
+        .export-btn:hover {
+            color: var(--white);
+            border-color: var(--secondary);
+            background: transparent;
+        }
+        
+        footer {
+            margin-top: 4rem;
+            padding-top: 2rem;
+            border-top: 2px solid #333;
+            font-size: 0.95rem;
+            color: var(--gray);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        footer strong {
+            color: var(--white);
+        }
+        
+        footer a {
+            color: var(--secondary);
+            text-decoration: none;
+        }
+        
+        footer a:hover {
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 1000px) {
+            .search-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-filters {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 700px) {
+            body {
+                font-size: 15px;
+            }
+            
+            .search-filters {
+                grid-template-columns: 1fr;
+            }
+            
+            .results-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            footer {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>FDA 510(k) <span>PREDICATE FINDER</span></h1>
+            <p class="subtitle">Search 510(k) clearances to identify potential predicate devices</p>
+            <div class="api-badge" id="apiBadge">POWERED BY OPENFDA API</div>
+        </header>
+        
+        <div class="mode-toggle">
+            <button class="mode-btn active" id="modeApi">LIVE API</button>
+            <button class="mode-btn" id="modeOffline">OFFLINE FILE</button>
+        </div>
+        
+        <div class="file-loader" id="fileLoader">
+            <input type="file" id="csvFile" accept=".txt,.csv">
+            <label for="csvFile">▲ LOAD 510(k) DATABASE FILE</label>
+            <div class="hint">Drop or click to select all_510k.txt</div>
+            <div class="status" id="fileStatus">No file loaded</div>
+        </div>
+        
+        <div class="search-section">
+            <div class="search-row">
+                <div class="input-group">
+                    <label>Search Device Name / Function / Description</label>
+                    <input type="text" id="searchQuery" class="main-search" placeholder="e.g. blood pressure monitor, infusion pump, glucose meter, surgical stapler">
+                </div>
+                <button id="searchBtn">Search</button>
+            </div>
+            
+            <div class="search-filters">
+                <div class="input-group">
+                    <label>K-Number</label>
+                    <input type="text" id="kNumber" placeholder="e.g. K210001">
+                </div>
+                <div class="input-group">
+                    <label>Product Code</label>
+                    <input type="text" id="productCode" placeholder="e.g. DZE, LLZ" maxlength="3" style="text-transform: uppercase;">
+                </div>
+                <div class="input-group">
+                    <label>Applicant</label>
+                    <input type="text" id="applicant" placeholder="e.g. Medtronic">
+                </div>
+                <div class="input-group">
+                    <label>Advisory Committee</label>
+                    <select id="advisoryCommittee">
+                        <option value="">All Panels</option>
+                        <option value="AN">AN - Anesthesiology</option>
+                        <option value="CV">CV - Cardiovascular</option>
+                        <option value="CH">CH - Clinical Chemistry</option>
+                        <option value="DE">DE - Dental</option>
+                        <option value="EN">EN - Ear, Nose, Throat</option>
+                        <option value="GU">GU - Gastroenterology, Urology</option>
+                        <option value="HO">HO - General Hospital</option>
+                        <option value="HE">HE - Hematology</option>
+                        <option value="IM">IM - Immunology</option>
+                        <option value="MG">MG - Medical Genetics</option>
+                        <option value="MI">MI - Microbiology</option>
+                        <option value="NE">NE - Neurology</option>
+                        <option value="OB">OB - Obstetrics/Gynecology</option>
+                        <option value="OP">OP - Ophthalmic</option>
+                        <option value="OR">OR - Orthopedic</option>
+                        <option value="PA">PA - Pathology</option>
+                        <option value="PM">PM - Physical Medicine</option>
+                        <option value="RA">RA - Radiology</option>
+                        <option value="SU">SU - General, Plastic Surgery</option>
+                        <option value="TX">TX - Clinical Toxicology</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        
+        <div class="help-text">
+            <strong>Tip:</strong> Search by device function (e.g. "glucose monitoring" or "surgical stapler"). 
+            Product Code is key for predicates — devices with the same code share intended use. 
+            <a href="https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpcd/classification.cfm" target="_blank">FDA Product Classification Database</a>
+        </div>
+        
+        <div class="error-msg" id="errorMsg"></div>
+        
+        <div class="loading" id="loading">Searching FDA database...</div>
+        
+        <div id="resultsContainer" style="display: none;">
+            <div class="results-header">
+                <span class="result-count">Found <span id="resultCount">0</span> results</span>
+                <button class="export-btn" id="exportBtn">Export CSV</button>
+            </div>
+            <table class="results-table">
+                <thead>
+                    <tr>
+                        <th>K-Number</th>
+                        <th>Device Name</th>
+                        <th>Applicant</th>
+                        <th>Code</th>
+                        <th>Class</th>
+                        <th>Decision</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsBody">
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="no-results" id="noResults" style="display: none;">
+            No matching records found. Try broader search terms.
+        </div>
+        
+        <footer>
+            <div>
+                <strong>ADHOCON GmbH</strong> — Medical Device Regulatory Consulting<br>
+                Data source: FDA 510(k) Premarket Notification Database via openFDA API
+            </div>
+            <div style="text-align: right;">
+                <a href="https://adhocon.com" target="_blank">adhocon.com</a>
+            </div>
+        </footer>
+        
+        <div style="margin-top: 2rem; padding: 1.5rem; background: #080808; border: 1px solid #333; font-size: 0.85rem; color: #888;">
+            <strong style="color: #b8b8b8;">DISCLAIMER</strong><br><br>
+            This tool is provided for informational purposes only and does not constitute regulatory, legal, or professional advice. 
+            The 510(k) data is sourced from the FDA's openFDA API and may not reflect the most current information. 
+            ADHOCON GmbH makes no warranties regarding the accuracy, completeness, or timeliness of the data. 
+            Users are responsible for independently verifying all information with official FDA sources before making regulatory decisions. 
+            This tool does not establish a client relationship with ADHOCON GmbH. 
+            For professional regulatory consulting services, please contact us at <a href="https://adhocon.com" style="color: #006caa;">adhocon.com</a>.
+        </div>
+        
+        <div style="margin-top: 1rem; padding: 1.5rem; background: #050505; border: 1px solid #333; font-size: 0.8rem; color: #777;">
+            <strong style="color: #b8b8b8;">IMPRINT / IMPRESSUM</strong><br><br>
+            <strong>ADHOCON GmbH</strong><br>
+            Albert-Haueisen-Ring 70<br>
+            67071 Ludwigshafen am Rhein, Germany<br><br>
+            <a href="mailto:info@adhocon.com" style="color: #006caa;">info@adhocon.com</a><br>
+            <a href="https://www.adhocon.com" style="color: #006caa;">www.adhocon.com</a><br><br>
+            <span style="color: #555;">
+            Sitz der Gesellschaft / Registered in: Ludwigshafen am Rhein<br>
+            Registergericht / Registration court: Amtsgericht Ludwigshafen am Rhein, HRB 68276<br>
+            USt-ID / VAT-ID: DE353854654
+            </span>
+        </div>
+        
+        <div style="margin-top: 1rem; padding: 1.5rem; background: #050505; border: 1px solid #333; font-size: 0.8rem; color: #777;">
+            <strong style="color: #b8b8b8;">PRIVACY / DATENSCHUTZ</strong><br><br>
+            This tool operates entirely in your browser. In <strong>LIVE API</strong> mode, search queries are sent to the FDA's openFDA API (api.fda.gov). 
+            In <strong>OFFLINE</strong> mode, no data leaves your device. 
+            ADHOCON GmbH does not collect, store, or process any personal data through this tool. 
+            No cookies are used. No analytics or tracking scripts are embedded.
+        </div>
+    </div>
+    
+    <script>
+        // State
+        let mode = 'api'; // 'api' or 'offline'
+        let offlineDatabase = [];
+        let currentResults = [];
+        
+        // DOM elements
+        const modeApi = document.getElementById('modeApi');
+        const modeOffline = document.getElementById('modeOffline');
+        const fileLoader = document.getElementById('fileLoader');
+        const csvFile = document.getElementById('csvFile');
+        const fileStatus = document.getElementById('fileStatus');
+        const apiBadge = document.getElementById('apiBadge');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchQuery = document.getElementById('searchQuery');
+        const kNumber = document.getElementById('kNumber');
+        const productCode = document.getElementById('productCode');
+        const applicant = document.getElementById('applicant');
+        const advisoryCommittee = document.getElementById('advisoryCommittee');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const resultsBody = document.getElementById('resultsBody');
+        const noResults = document.getElementById('noResults');
+        const resultCount = document.getElementById('resultCount');
+        const exportBtn = document.getElementById('exportBtn');
+        
+        // Mode toggle
+        modeApi.addEventListener('click', () => {
+            mode = 'api';
+            modeApi.classList.add('active');
+            modeOffline.classList.remove('active');
+            fileLoader.classList.remove('active');
+            apiBadge.textContent = 'POWERED BY OPENFDA API';
+            apiBadge.style.background = '#003459';
+        });
+        
+        modeOffline.addEventListener('click', () => {
+            mode = 'offline';
+            modeOffline.classList.add('active');
+            modeApi.classList.remove('active');
+            fileLoader.classList.add('active');
+            apiBadge.textContent = 'OFFLINE MODE';
+            apiBadge.style.background = '#333';
+        });
+        
+        // File loading for offline mode
+        csvFile.addEventListener('change', handleFile);
+        fileLoader.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileLoader.style.borderColor = '#006caa';
+        });
+        fileLoader.addEventListener('dragleave', () => {
+            if (!offlineDatabase.length) fileLoader.style.borderColor = '#333';
+        });
+        fileLoader.addEventListener('drop', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) {
+                csvFile.files = e.dataTransfer.files;
+                handleFile({ target: csvFile });
+            }
+        });
+        
+        function handleFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            fileStatus.textContent = 'Loading...';
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                parseOfflineCSV(event.target.result);
+            };
+            reader.readAsText(file);
+        }
+        
+        function parseOfflineCSV(text) {
+            const lines = text.split('\n');
+            const headers = lines[0].split('|').map(h => h.trim().toLowerCase());
+            
+            offlineDatabase = [];
+            
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+                
+                const values = line.split('|');
+                const record = {};
+                
+                headers.forEach((header, index) => {
+                    record[header] = (values[index] || '').trim();
+                });
+                
+                // Normalize for searching
+                record.searchtext = (record.devicename || '').toLowerCase();
+                
+                offlineDatabase.push(record);
+            }
+            
+            fileLoader.classList.add('loaded');
+            fileStatus.textContent = `✓ Loaded ${offlineDatabase.length.toLocaleString()} records`;
+        }
+        
+        // Search
+        searchBtn.addEventListener('click', performSearch);
+        searchQuery.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        kNumber.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        productCode.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        applicant.addEventListener('keyup', (e) => { if (e.key === 'Enter') performSearch(); });
+        
+        async function performSearch() {
+            const query = searchQuery.value.trim();
+            const kNum = kNumber.value.trim().toUpperCase();
+            const code = productCode.value.trim().toUpperCase();
+            const app = applicant.value.trim();
+            const panel = advisoryCommittee.value;
+            
+            if (!query && !kNum && !code && !app && !panel) {
+                showError('Please enter at least one search term');
+                return;
+            }
+            
+            hideError();
+            showLoading();
+            hideResults();
+            
+            if (mode === 'api') {
+                await searchAPI(query, kNum, code, app, panel);
+            } else {
+                searchOffline(query, kNum, code, app, panel);
+            }
+        }
+        
+        async function searchAPI(query, kNum, code, app, panel) {
+            try {
+                // Build search query
+                let searchTerms = [];
+                
+                if (query) {
+                    // Search in device_name and statement_or_summary
+                    const escaped = query.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, ' ').trim();
+                    const words = escaped.split(/\s+/).filter(w => w.length > 0);
+                    if (words.length > 0) {
+                        const wordQueries = words.map(w => `(device_name:${w}+statement_or_summary:${w})`);
+                        searchTerms.push(wordQueries.join('+AND+'));
+                    }
+                }
+                
+                if (kNum) {
+                    searchTerms.push(`k_number:${kNum}`);
+                }
+                
+                if (code) {
+                    searchTerms.push(`product_code:${code}`);
+                }
+                
+                if (app) {
+                    const escapedApp = app.replace(/[+\-&|!(){}[\]^"~*?:\\/]/g, ' ').trim();
+                    searchTerms.push(`applicant:${escapedApp}`);
+                }
+                
+                if (panel) {
+                    searchTerms.push(`advisory_committee:${panel}`);
+                }
+                
+                const searchString = searchTerms.join('+AND+');
+                const url = `https://api.fda.gov/device/510k.json?search=${searchString}&limit=100`;
+                
+                const response = await fetch(url);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        currentResults = [];
+                        hideLoading();
+                        showNoResults();
+                        return;
+                    }
+                    throw new Error(`API error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                currentResults = (data.results || []).map(r => ({
+                    k_number: r.k_number || '',
+                    device_name: r.device_name || '',
+                    applicant: r.applicant || '',
+                    product_code: r.product_code || '',
+                    device_class: r.openfda?.device_class || '',
+                    decision_code: r.decision_code || '',
+                    decision_date: r.decision_date || '',
+                    advisory_committee: r.advisory_committee || ''
+                }));
+                
+                hideLoading();
+                
+                if (currentResults.length > 0) {
+                    displayResults();
+                } else {
+                    showNoResults();
+                }
+                
+            } catch (error) {
+                hideLoading();
+                showError(`Search failed: ${error.message}`);
+            }
+        }
+        
+        function searchOffline(query, kNum, code, app, panel) {
+            if (offlineDatabase.length === 0) {
+                hideLoading();
+                showError('Please load the database file first');
+                return;
+            }
+            
+            const queryWords = query.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+            
+            currentResults = offlineDatabase.filter(record => {
+                let match = true;
+                
+                if (queryWords.length > 0) {
+                    match = match && queryWords.every(word => record.searchtext.includes(word));
+                }
+                
+                if (kNum) {
+                    match = match && (record.knumber || '').toUpperCase().includes(kNum);
+                }
+                
+                if (code) {
+                    match = match && (record.productcode || '').toUpperCase() === code;
+                }
+                
+                if (app) {
+                    match = match && (record.applicant || '').toLowerCase().includes(app.toLowerCase());
+                }
+                
+                if (panel) {
+                    match = match && (record.reviewadvisecomm || '').toUpperCase() === panel;
+                }
+                
+                return match;
+            }).slice(0, 500).map(r => ({
+                k_number: r.knumber || '',
+                device_name: r.devicename || '',
+                applicant: r.applicant || '',
+                product_code: r.productcode || '',
+                device_class: '',
+                decision_code: r.decision || '',
+                decision_date: r.decisiondate || '',
+                advisory_committee: r.reviewadvisecomm || ''
+            }));
+            
+            hideLoading();
+            
+            if (currentResults.length > 0) {
+                displayResults();
+            } else {
+                showNoResults();
+            }
+        }
+        
+        function displayResults() {
+            resultsBody.innerHTML = currentResults.map(r => {
+                const fdaUrl = `https://www.accessdata.fda.gov/scripts/cdrh/cfdocs/cfpmn/pmn.cfm?ID=${r.k_number}`;
+                const decisionClass = (r.decision_code || '').toLowerCase();
+                
+                // Format date
+                let displayDate = r.decision_date;
+                if (displayDate && displayDate.length === 8) {
+                    displayDate = `${displayDate.substring(4,6)}/${displayDate.substring(6,8)}/${displayDate.substring(0,4)}`;
+                }
+                
+                return `
+                    <tr>
+                        <td class="k-number"><a href="${fdaUrl}" target="_blank">${r.k_number}</a></td>
+                        <td class="device-name">${r.device_name}</td>
+                        <td class="applicant">${r.applicant}</td>
+                        <td class="product-code">${r.product_code}</td>
+                        <td class="device-class">${r.device_class}</td>
+                        <td class="decision ${decisionClass}">${r.decision_code}</td>
+                        <td>${displayDate}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            resultCount.textContent = currentResults.length >= 100 ? '100+ (showing first 100)' : currentResults.length;
+            resultsContainer.style.display = 'block';
+        }
+        
+        // Export
+        exportBtn.addEventListener('click', () => {
+            if (!currentResults.length) return;
+            
+            const headers = ['K-Number', 'Device Name', 'Applicant', 'Product Code', 'Class', 'Decision', 'Date'];
+            const rows = currentResults.map(r => [
+                r.k_number,
+                `"${(r.device_name || '').replace(/"/g, '""')}"`,
+                `"${(r.applicant || '').replace(/"/g, '""')}"`,
+                r.product_code,
+                r.device_class,
+                r.decision_code,
+                r.decision_date
+            ]);
+            
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `510k-search-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+        
+        // UI helpers
+        function showLoading() {
+            loading.classList.add('active');
+        }
+        
+        function hideLoading() {
+            loading.classList.remove('active');
+        }
+        
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('active');
+        }
+        
+        function hideError() {
+            errorMsg.classList.remove('active');
+        }
+        
+        function hideResults() {
+            resultsContainer.style.display = 'none';
+            noResults.style.display = 'none';
+        }
+        
+        function showNoResults() {
+            noResults.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
